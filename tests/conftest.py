@@ -26,8 +26,13 @@ def _register_package(name: str, path: Path) -> None:
     sys.modules[name] = module
 
 
-_register_package("custom_components", ROOT / "custom_components")
-_register_package("custom_components.fddb", PACKAGE_DIR)
+if importlib.util.find_spec("homeassistant") is None:
+    _register_package("custom_components", ROOT / "custom_components")
+    _register_package("custom_components.fddb", PACKAGE_DIR)
+else:
+    # With Home Assistant installed the real package is imported, so that Home Assistant's
+    # loader can set the integration up (test_migration.py, with the test harness).
+    sys.path.insert(0, str(ROOT))
 
 const = importlib.import_module("custom_components.fddb.const")
 parser = importlib.import_module("custom_components.fddb.parser")

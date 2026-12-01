@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import hashlib
 import logging
 from typing import Any
 
@@ -50,10 +51,23 @@ USER_SCHEMA = vol.Schema(
 )
 
 
+def account_unique_id(username: str) -> str:
+    """The config entry's unique id for a login: opaque, but the same for the same account.
+
+    The login is often an e-mail address, which must not be the unique id (it ends up in the
+    entity and device registries). The pages this integration reads show no numeric account id,
+    so the id is a hash of the normalised login; adding the same account twice is still detected.
+    """
+    return hashlib.sha256(username.strip().lower().encode()).hexdigest()[:16]
+
+
 class FddbConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for FDDB."""
 
     VERSION = 1
+    # 1.2: the unique id is account_unique_id(login) instead of the lower-cased login itself
+    # (migrated in async_migrate_entry).
+    MINOR_VERSION = 2
 
     async def _validate(self, username: str, password: str) -> dict[str, str]:
         # A session of its own (fddb.info's login cookie must not end up in the shared one),
@@ -78,7 +92,7 @@ class FddbConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             username = user_input[CONF_USERNAME].strip()
-            await self.async_set_unique_id(username.lower())
+            await self.async_set_unique_id(account_unique_id(username))
             self._abort_if_unique_id_configured()
             errors = await self._validate(username, user_input[CONF_PASSWORD])
             if not errors:

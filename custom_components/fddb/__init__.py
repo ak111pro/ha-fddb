@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import date
+import logging
+from typing import Any
 
 import voluptuous as vol
 
@@ -13,14 +15,18 @@ from homeassistant.core import (
     ServiceCall,
     ServiceResponse,
     SupportsResponse,
+    callback,
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .api import FddbClient
+from .config_flow import account_unique_id
 from .const import (
     ATTR_CONFIG_ENTRY_ID,
     ATTR_DATE,
@@ -31,6 +37,8 @@ from .const import (
 )
 from .coordinator import FddbCoordinator, fddb_today
 from .parser import FddbError
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR]
 
@@ -113,6 +121,44 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         schema=SERVICE_SCHEMA_GET_DIARY,
         supports_response=SupportsResponse.ONLY,
     )
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate an old config entry.
+
+    1.1 -> 1.2: the unique id was the lower-cased login (often an e-mail address) and entity
+    unique ids and the device identifier were built from it. All three move to the opaque
+    ``account_unique_id``. The registry entries are updated in place, so entity ids, names,
+    areas and history stay as they are.
+    """
+    if entry.version > 1:
+        # Written by a newer version of the integration (downgrade): not supported.
+        return False
+    if entry.version == 1 and entry.minor_version < 2:
+        new_id = account_unique_id(entry.data[CONF_USERNAME])
+        # Exactly how entity.py built the ids before (also for an entry without a unique id).
+        old_prefix = f"{entry.unique_id}_"
+        new_prefix = f"{new_id}_"
+
+        @callback
+        def _migrate_entity(entity_entry: er.RegistryEntry) -> dict[str, Any] | None:
+            if not entity_entry.unique_id.startswith(old_prefix):
+                return None  # already migrated (or not ours)
+            key = entity_entry.unique_id.removeprefix(old_prefix)
+            return {"new_unique_id": f"{new_prefix}{key}"}
+
+        await er.async_migrate_entries(hass, entry.entry_id, _migrate_entity)
+
+        # The same device keeps its user-set name and area; only the identifier changes.
+        device_registry = dr.async_get(hass)
+        old_identifier = (DOMAIN, entry.unique_id or entry.entry_id)
+        for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
+            if old_identifier in device.identifiers:
+                device_registry.async_update_device(device.id, new_identifiers={(DOMAIN, new_id)})
+
+        hass.config_entries.async_update_entry(entry, unique_id=new_id, minor_version=2)
+        _LOGGER.debug("Migrated config entry to version %s.%s", entry.version, entry.minor_version)
     return True
 
 
