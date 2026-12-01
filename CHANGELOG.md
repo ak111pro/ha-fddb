@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 – 2026-12-01
+
+### Changed
+
+- The integration no longer uses your login as its internal id. Until now the id of the FDDB
+  entry was the login in lower case (often an e-mail address), and the internal ids of the
+  device and of every entity were built from it. Now it is an opaque code derived from the
+  login, so the login does not end up in Home Assistant's entity and device registries. Adding
+  the same FDDB account twice is still refused.
+- **Nothing to do:** existing installations are migrated once, automatically, when Home
+  Assistant starts with this version. Entity ids, names, the device with its name and area,
+  dashboards, automations and the history all stay as they are.
+
 ## 0.2.7 – 2026-12-01
 
 ### Fixed

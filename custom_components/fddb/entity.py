@@ -17,10 +17,12 @@ class FddbEntity(CoordinatorEntity[FddbCoordinator]):
     def __init__(self, coordinator: FddbCoordinator, key: str) -> None:
         super().__init__(coordinator)
         entry = coordinator.config_entry
-        self._attr_unique_id = f"{entry.unique_id}_{key}"
+        # The opaque account id (see config_flow.account_unique_id), never the login.
+        base = entry.unique_id or entry.entry_id
+        self._attr_unique_id = f"{base}_{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
+            identifiers={(DOMAIN, base)},
             # Fixed name: the entry title is the login (often an e-mail address), which must
             # not end up in the device name or in the entity ids derived from it.
             name="FDDB",
