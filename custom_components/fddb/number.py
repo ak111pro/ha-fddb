@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -26,7 +26,7 @@ class FddbGoalNumber(FddbEntity, NumberEntity):
     _attr_native_min_value = 0
     _attr_native_max_value = 10000
     _attr_native_step = 10
-    _attr_native_unit_of_measurement = "kcal"
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_CALORIE
     _attr_mode = NumberMode.BOX
     _attr_entity_category = EntityCategory.CONFIG
 

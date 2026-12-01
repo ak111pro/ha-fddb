@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.7 – 2026-12-01
+
+### Fixed
+
+- The **`fddb.refresh`** action now fails with an error when fddb.info could not be read.
+  Before, it reported success even then, because the sensors keep their last known values after
+  a failed read. Regular polling is unchanged: the sensors still keep the last known values and
+  the problem sensor reports the error.
+- Checking the credentials while adding an account or re-authenticating no longer leaves an
+  unused HTTP session behind until Home Assistant shuts down.
+
+### Changed
+
+- The daily calorie goal uses Home Assistant's built-in kilocalorie unit (still shown as
+  `kcal`).
+- README: FDDB is now in the HACS default list, so it can be found by searching for **FDDB** in
+  HACS; adding it as a custom repository remains the fallback.
+
 ## 0.2.6 – 2026-11-27
 
 ### Changed

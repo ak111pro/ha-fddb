@@ -2,7 +2,7 @@
 
 [![Validate](https://github.com/ak111pro/ha-fddb/actions/workflows/validate.yml/badge.svg)](https://github.com/ak111pro/ha-fddb/actions/workflows/validate.yml)
 [![Tests](https://github.com/ak111pro/ha-fddb/actions/workflows/tests.yml/badge.svg)](https://github.com/ak111pro/ha-fddb/actions/workflows/tests.yml)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://hacs.xyz)
 
 > [!NOTE]
 > **AI-generated.** This integration was written by an AI assistant (Claude, by Anthropic) for
@@ -124,11 +124,18 @@ Daily values (calories, macros, number of products) use state class `total` with
 
 ## Installation
 
-### HACS (custom repository)
+### HACS (recommended)
 
-1. In HACS open the three-dot menu, choose **Custom repositories**.
-2. Add `https://github.com/ak111pro/ha-fddb` with category **Integration**.
-3. Search for **FDDB** in HACS, download it and restart Home Assistant.
+FDDB is in the HACS default list:
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ak111pro&repository=ha-fddb&category=integration)
+
+1. In HACS search for **FDDB**.
+2. Download it and restart Home Assistant.
+
+If HACS does not find it (for example an older HACS that has not refreshed its list yet), add it
+as a custom repository instead: open the three-dot menu, choose **Custom repositories**, add
+`https://github.com/ak111pro/ha-fddb` with category **Integration**, then search for **FDDB**.
 
 ### Manual
 
@@ -319,11 +326,15 @@ pytest
 ruff check . && ruff format --check .
 ```
 
-`tests/test_sensor_entities.py` needs Home Assistant itself and is skipped when it is not
-installed; run it in an environment that has Home Assistant (for example `python3 -m pytest`
+The coordinator, config flow, diagnostics and sensor tests need Home Assistant itself and are
+skipped when it is not installed; run it in an environment that has Home Assistant (for example `python3 -m pytest`
 inside the Home Assistant container, on a copy of the repository).
 
-The fixtures in `tests/fixtures` are synthetic and contain no real account data.
+The fixtures in `tests/fixtures` contain no real account data. Most are synthetic (page
+markup as on fddb.info, invented values); `diary_day_en.html` is an anonymised saved page with
+example data, and the logged-out pages (`diary_logged_out_details_en.html`,
+`diary_login_form_en.html`, `diary_notepad_en.html`) are reduced captures of what fddb.info
+serves without a login.
 
 ## Credits
 
