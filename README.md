@@ -327,8 +327,14 @@ ruff check . && ruff format --check .
 ```
 
 The coordinator, config flow, diagnostics and sensor tests need Home Assistant itself and are
-skipped when it is not installed; run it in an environment that has Home Assistant (for example `python3 -m pytest`
-inside the Home Assistant container, on a copy of the repository).
+skipped when it is not installed. To run them too, use Python 3.14 and install the Home Assistant
+test harness (CI does the same; `FDDB_REQUIRE_HA=1` turns any skipped test into a failure):
+
+```bash
+python3.14 -m venv .venv-ha && . .venv-ha/bin/activate
+pip install -r requirements_test_ha.txt
+FDDB_REQUIRE_HA=1 pytest
+```
 
 The fixtures in `tests/fixtures` contain no real account data. Most are synthetic (page
 markup as on fddb.info, invented values); `diary_day_en.html` is an anonymised saved page with
