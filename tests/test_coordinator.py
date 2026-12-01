@@ -715,3 +715,59 @@ def test_a_damaged_stored_diary_is_ignored(mods, stored):
         return coordinator._last_today  # noqa: SLF001
 
     assert run(mods, FakeClient(None), scenario, store=FakeStore({"today": stored})) is None
+
+
+# --- the fddb.refresh action ------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def integration(fddb_ha):
+    return sys.modules[fddb_ha]
+
+
+def test_refresh_action_succeeds_when_the_read_works(mods, integration):
+    today = mods.coordinator.fddb_today()
+
+    async def scenario(coordinator):
+        await integration.async_refresh_or_raise(coordinator)
+        return coordinator
+
+    coordinator = run(mods, FakeClient(lambda day: _diary(mods, day, 321.0)), scenario)
+    assert coordinator.data.today.calories == 321.0
+    assert coordinator.data.today.day == today
+
+
+def test_refresh_action_fails_when_the_read_fails_although_old_values_stay(mods, integration):
+    from homeassistant.exceptions import HomeAssistantError
+
+    today = mods.coordinator.fddb_today()
+    queue = [_diary(mods, today, 500.0), mods.parser.FddbConnectionError("HTTP 502")]
+
+    async def scenario(coordinator):
+        await integration.async_refresh_or_raise(coordinator)
+        with pytest.raises(HomeAssistantError) as err:
+            await integration.async_refresh_or_raise(coordinator)
+        return coordinator, err.value
+
+    client = FakeClient(lambda _day: queue.pop(0))
+    coordinator, error = run(mods, client, scenario)
+    assert error.translation_key == "refresh_failed"
+    assert error.translation_placeholders == {"error": "HTTP 502"}
+    # Normal polling behaviour is unchanged: the sensors keep the last known values.
+    assert coordinator.last_update_success
+    assert coordinator.data.today.calories == 500.0
+    assert coordinator.consecutive_errors == 1
+
+
+def test_refresh_action_fails_without_any_known_values(mods, integration):
+    from homeassistant.exceptions import HomeAssistantError
+
+    async def scenario(coordinator):
+        with pytest.raises(HomeAssistantError) as err:
+            await integration.async_refresh_or_raise(coordinator)
+        return coordinator, err.value
+
+    client = FakeClient(mods.parser.FddbConnectionError("down"))
+    coordinator, error = run(mods, client, scenario)
+    assert error.translation_placeholders == {"error": "down"}
+    assert not coordinator.last_update_success

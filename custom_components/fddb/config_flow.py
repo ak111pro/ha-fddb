@@ -56,7 +56,11 @@ class FddbConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def _validate(self, username: str, password: str) -> dict[str, str]:
-        client = FddbClient(async_create_clientsession(self.hass), username, password)
+        # A session of its own (fddb.info's login cookie must not end up in the shared one),
+        # detached again right after the check: outside an entry setup Home Assistant would only
+        # clean it up at shutdown.
+        session = async_create_clientsession(self.hass, auto_cleanup=False)
+        client = FddbClient(session, username, password)
         try:
             await client.validate()
         except FddbAuthError:
@@ -66,6 +70,8 @@ class FddbConfigFlow(ConfigFlow, domain=DOMAIN):
         except FddbError:
             _LOGGER.exception("Unexpected answer from fddb.info")
             return {"base": "unexpected_page"}
+        finally:
+            session.detach()
         return {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

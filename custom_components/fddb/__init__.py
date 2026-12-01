@@ -47,6 +47,23 @@ SERVICE_SCHEMA_GET_DIARY = vol.Schema(
 )
 
 
+async def async_refresh_or_raise(coordinator: FddbCoordinator) -> None:
+    """Refresh now and raise when this refresh could not read fddb.info.
+
+    A failed poll keeps the last known values (the update still counts as a success for the
+    coordinator), so ``last_update_success`` alone does not show it: the error counter does.
+    """
+    errors_before = coordinator.total_errors
+    await coordinator.async_refresh()
+    if coordinator.total_errors > errors_before or not coordinator.last_update_success:
+        error = coordinator.last_error or str(coordinator.last_exception)
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="refresh_failed",
+            translation_placeholders={"error": error},
+        )
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions once for all entries."""
 
@@ -65,13 +82,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def handle_refresh(call: ServiceCall) -> None:
         for coordinator in _coordinators(call):
-            await coordinator.async_refresh()
-            if not coordinator.last_update_success:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN,
-                    translation_key="refresh_failed",
-                    translation_placeholders={"error": str(coordinator.last_exception)},
-                )
+            await async_refresh_or_raise(coordinator)
 
     async def handle_get_diary(call: ServiceCall) -> ServiceResponse:
         coordinators = _coordinators(call)

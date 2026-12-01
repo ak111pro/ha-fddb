@@ -17,3 +17,18 @@ jobs:
         run: pip install pytest beautifulsoup4 aiohttp
       - name: Run tests
         run: pytest -q
+
+  ruff:
+    name: ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ruff
+        run: pip install ruff==0.17.0
+      - name: Lint
+        run: ruff check .
+      - name: Format
+        run: ruff format --check .
