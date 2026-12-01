@@ -1,8 +1,7 @@
 """Sensor descriptions and entity behaviour.
 
-These need Home Assistant itself. They are skipped when it is not installed (CI only
-installs the lightweight parser dependencies) and can be run inside a Home Assistant
-container, see the README's development section.
+These need Home Assistant itself. They are skipped when it is not installed, see the
+README's development section.
 """
 
 from __future__ import annotations
