@@ -1,3 +1,5 @@
 # Home Assistant 2026.10.4 test harness (needs Python 3.14). Newest release on 2026-12-01.
 pytest-homeassistant-custom-component==0.13.375
+# The version Home Assistant 2026.10.4 uses; the harness cannot patch newer releases.
+habluetooth==7.1.2
 beautifulsoup4>=4.12.0

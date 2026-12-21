@@ -103,7 +103,6 @@ class FddbCoordinator(DataUpdateCoordinator[FddbData]):
         self._profile_next: datetime | None = None
         self._profile_failing = False
         self._backfilled = False
-        self._unsub_finalize = None
         # Diagnostics (bookkeeping of the regular poll only, not of background jobs). The time
         # of the last success and the error totals are stored so they survive a restart; the
         # duration, the error streak and the file size are live values.
@@ -127,18 +126,6 @@ class FddbCoordinator(DataUpdateCoordinator[FddbData]):
             self.profile = Profile.from_dict(stored["profile"])
             self.profile_updated = _parse_time(stored.get("profile_updated"))
         self._backfilled = stored.get("backfilled", False)
-        # Days stored by a version before 0.2.0 have no "balance" (nor "goal"): read the ones the
-        # backfill covers once more, so balance yesterday & co. are known again.
-        first = (fddb_today() - timedelta(days=BACKFILL_DAYS)).isoformat()
-        outdated = [
-            key
-            for key, record in self._days.items()
-            if key >= first and record.get("final") and "balance" not in record
-        ]
-        for key in outdated:
-            self._days[key]["final"] = False
-        if outdated:
-            self._backfilled = False
         diagnostics = stored.get("diagnostics", {})
         self.last_success = _parse_time(diagnostics.get("last_success"))
         self.total_errors = int(diagnostics.get("total_errors", 0))
@@ -384,10 +371,11 @@ class FddbCoordinator(DataUpdateCoordinator[FddbData]):
     def async_start_background_jobs(self) -> None:
         """Nightly finalisation of yesterday, plus a one-time history backfill."""
         hour, minute = FINALIZE_TIME
-        self._unsub_finalize = async_track_time_change(
-            self.hass, self._async_finalize_yesterday, hour=hour, minute=minute, second=0
+        self.config_entry.async_on_unload(
+            async_track_time_change(
+                self.hass, self._async_finalize_yesterday, hour=hour, minute=minute, second=0
+            )
         )
-        self.config_entry.async_on_unload(self._unsub_finalize)
         if not self._backfilled:
             self.config_entry.async_create_background_task(
                 self.hass, self._async_backfill(), f"{DOMAIN} backfill"

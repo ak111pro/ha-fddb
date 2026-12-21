@@ -22,7 +22,6 @@ from .parser import (
     DiaryDay,
     FddbAuthError,
     FddbConnectionError,
-    FddbError,
     Profile,
     parse_diary,
     parse_profile,
@@ -97,10 +96,6 @@ class FddbClient:
             raise FddbAuthError("Login to fddb.info failed, check username and password")
         self._cookie = cookie.value
 
-    async def _get_diary_html(self, day: date) -> str:
-        start, end = diary_window(day)
-        return await self._get_html(DIARY_URL.format(start=start, end=end))
-
     async def _get_html(self, url: str) -> str:
         try:
             async with self._session.get(
@@ -120,34 +115,28 @@ class FddbClient:
         except (aiohttp.ClientError, TimeoutError) as err:
             raise FddbConnectionError(f"Could not reach fddb.info: {err}") from err
 
-    async def fetch_day(self, day: date) -> DiaryDay:
-        """Fetch and parse one diary day, logging in (again) when needed."""
+    async def _fetch(self, url: str, parse: Callable[..., _T], *args: Any) -> _T:
+        """Fetch and parse one page, logging in (again) when needed."""
         async with self._lock:
             if self._cookie is None:
                 await self.login()
             try:
-                return await _in_executor(parse_diary, await self._get_diary_html(day), day)
+                return await _in_executor(parse, await self._get_html(url), *args)
             except FddbAuthError:
                 _LOGGER.debug("FDDB session expired, logging in again")
                 await self.login()
-                return await _in_executor(parse_diary, await self._get_diary_html(day), day)
+                return await _in_executor(parse, await self._get_html(url), *args)
+
+    async def fetch_day(self, day: date) -> DiaryDay:
+        """Fetch and parse one diary day."""
+        start, end = diary_window(day)
+        return await self._fetch(DIARY_URL.format(start=start, end=end), parse_diary, day)
 
     async def fetch_profile(self) -> Profile:
-        """Fetch and parse the settings page, logging in (again) when needed."""
-        async with self._lock:
-            if self._cookie is None:
-                await self.login()
-            try:
-                return await _in_executor(parse_profile, await self._get_html(PROFILE_URL))
-            except FddbAuthError:
-                _LOGGER.debug("FDDB session expired, logging in again")
-                await self.login()
-                return await _in_executor(parse_profile, await self._get_html(PROFILE_URL))
+        """Fetch and parse the settings page."""
+        return await self._fetch(PROFILE_URL, parse_profile)
 
     async def validate(self) -> None:
         """Log in and read today's page once (used by the config flow)."""
         self._cookie = None
         await self.fetch_day(datetime.now(FDDB_TZ).date())
-
-
-__all__ = ["FddbClient", "FddbError", "diary_window"]
