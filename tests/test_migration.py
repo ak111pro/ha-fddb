@@ -1,6 +1,6 @@
 """Opaque config entry unique id (1.2): the one-time migration and the config flow.
 
-Runs on a real Home Assistant with pytest-homeassistant-custom-component (``hass``,
+Runs on a real Home Assistant with pytest-homeassistant (``hass``,
 ``MockConfigEntry``, entity and device registries); skipped without it.
 """
 
@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 import pytest
 
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.fddb import async_migrate_entry, config_flow
 from custom_components.fddb.const import DOMAIN
@@ -38,11 +38,6 @@ ENTITIES = [
     ("number", "goal", "number.fddb_daily_calorie_goal"),
     ("binary_sensor", "problem", "binary_sensor.fddb_problem"),
 ]
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Load the integration from custom_components."""
 
 
 @pytest.fixture(autouse=True)
