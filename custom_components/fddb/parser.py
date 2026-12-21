@@ -621,6 +621,10 @@ def _labelled_value(soup: BeautifulSoup, label: re.Pattern[str]) -> float:
     raise FddbParseError(f"Row {label.pattern!r} not found")
 
 
+# The headline of the redesigned page: "2749 kJ (657 kcal) from 3 food items".
+_FOOD_ITEMS = re.compile(r"from\s+[1-9]\d*\s+food item", re.IGNORECASE)
+
+
 def parse_diary(html: str, day: date) -> DiaryDay:
     """Parse a diary page. Returns an empty DiaryDay if nothing was logged that day.
 
@@ -645,11 +649,13 @@ def _parse_diary(html: str, day: date) -> DiaryDay:
     goal = _goal_kcal(soup)
 
     table = soup.select_one("table.myday-table-std")
-    if table is None:
-        return DiaryDay(day=day, balance=balance, goal=goal)
-
-    rows = [r for r in table.find_all("tr") if r.find_all("td", recursive=False)]
+    rows = [r for r in table.find_all("tr") if r.find_all("td", recursive=False)] if table else []
     if not rows:
+        # Only a page that is a diary page and does not claim any entries is an empty day.
+        if not _has_logout_marker(soup):
+            raise FddbParseError("Not a diary page")
+        if _FOOD_ITEMS.search(soup.get_text(" ")):
+            raise FddbParseError("Diary table not found")
         return DiaryDay(day=day, balance=balance, goal=goal)
 
     footer, product_rows = rows[-1], rows[:-1]

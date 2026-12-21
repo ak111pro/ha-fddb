@@ -92,6 +92,8 @@ class FddbClient:
             raise FddbConnectionError(f"Could not reach fddb.info: {err}") from err
 
         if cookie is None or not cookie.value:
+            if status >= 500:
+                raise FddbConnectionError(f"fddb.info answered HTTP {status}")
             _LOGGER.debug("Login rejected by fddb.info (HTTP %s, no session cookie)", status)
             raise FddbAuthError("Login to fddb.info failed, check username and password")
         self._cookie = cookie.value
