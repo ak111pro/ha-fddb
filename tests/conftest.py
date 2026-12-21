@@ -49,11 +49,6 @@ api = importlib.import_module("custom_components.fddb.api")
 periods = importlib.import_module("custom_components.fddb.periods")
 
 
-@pytest.fixture(scope="session")
-def fixtures_dir() -> Path:
-    return FIXTURES
-
-
 @pytest.fixture
 def load_fixture():
     def _load(name: str) -> str:

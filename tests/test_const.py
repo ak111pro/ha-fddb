@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from urllib.parse import urlparse
 
 from conftest import const
@@ -27,5 +28,6 @@ def test_profile_url_is_the_english_settings_page():
 
 
 def test_profile_is_refreshed_every_few_hours_not_every_poll():
-    assert const.PROFILE_REFRESH_INTERVAL >= const.UPDATE_INTERVAL_DEFAULT * 4
+    poll = timedelta(minutes=const.DEFAULT_UPDATE_INTERVAL)
+    assert const.PROFILE_REFRESH_INTERVAL >= poll * 4
     assert const.PROFILE_RETRY_INTERVAL < const.PROFILE_REFRESH_INTERVAL

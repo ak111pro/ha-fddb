@@ -59,7 +59,7 @@ in English with the German name in parentheses.
 | Water from food and drinks today (Wasser aus Speisen und Getränken heute) | sensor | L | The *Water* row of the diary page: the water content of everything you logged, foods and drinks. **Not** your drinking intake. Disabled by default |
 | Vitamin C, Retinol (vitamin A), Vitamin D, Vitamin E, Thiamine (vitamin B1), Riboflavin (vitamin B2), Vitamin B6, Vitamin B12 *today* (Vitamin C ... Vitamin B12 heute) | 8 sensors | mg or µg | The vitamins of the diary page. **Disabled by default.** Retinol, vitamin D and vitamin B12 are in µg, the others in mg |
 | Iron, Zinc, Magnesium, Manganese, Fluorine, Chlorine, Copper, Potassium, Calcium, Phosphorus, Sulphur, Iodine *today* (Eisen, Zink, Magnesium, Mangan, Fluor, Chlor, Kupfer, Kalium, Calcium, Phosphor, Schwefel, Jod heute) | 12 sensors | mg or µg | The minerals of the diary page. **Disabled by default.** Iodine is in µg, the others in mg |
-| Breakfast, Snack 1, Lunch, Snack 2, Dinner, Snack 3 *calories today* (Kalorien Frühstück, Snack 1, Mittagessen, Snack 2, Abendessen, Snack 3 heute) | 6 sensors | kcal | The meal subtotals of a diary grouped by meals (**Settings > Grouping: By meals** at FDDB). State class `total` with `last_reset` at midnight, device class *energy*. Attributes `fat`, `carbs` and `protein` (g) of the meal. `0` for a meal without entries on a grouped day, `unknown` when the page has no groups (account not grouped, or nothing logged yet) |
+| Breakfast, Snack 1, Lunch, Snack 2, Dinner, Snack 3 *calories today* (Kalorien Frühstück, Snack 1, Mittagessen, Snack 2, Abendessen, Snack 3 heute) | 6 sensors | kcal | The meal subtotals of a diary grouped by meals (**Settings > Grouping: By meals** at FDDB). State class `total` with `last_reset` at midnight, device class *energy*. Attributes `fat`, `carbs` and `protein` (g) of the meal. `0` for a meal without entries and on a day without any entries, `unknown` when the day has entries but the account does not group by meals |
 | Other meals calories today (Kalorien sonstige Mahlzeiten heute) | sensor | kcal | Same for any group whose name is none of the six above (for example if FDDB adds or renames a meal); the groups are added up. **Disabled by default** |
 | Products today (Produkte heute) | sensor | | Number of diary entries |
 | Protein share (Eiweißanteil) | sensor | % | Share of energy (protein 4, carbs 4, fat 9 kcal/g) |
@@ -124,7 +124,7 @@ Daily values (calories, macros, number of products) use state class `total` with
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (HACS before Home Assistant 2026.11)
 
 FDDB is in the HACS default list:
 
@@ -248,6 +248,16 @@ products:
     protein: 5.1
     link: /db/en/food/.../index.html
     time: "08:15"
+    meal: Breakfast
+balance: -150.0  # kcal, positive = surplus, negative = deficit; null when unknown
+goal: 2000.0  # kcal, required energy of the day; null when unknown
+meals:  # only meals with entries; empty when the account does not group by meals
+  breakfast:
+    calories: 146.0
+    fat: 2.5
+    carbs: 246.2
+    protein: 5.1
+    products: 1
 ```
 
 Example script that sends yesterday's products as a notification:
@@ -282,7 +292,8 @@ calculated in that time zone. The week starts on Monday. Yesterday is read once 
 ## Data storage
 
 - The integration keeps a small local history of daily totals (calories, macros, number of
-  products) in Home Assistant's storage. Product lists are not stored.
+  products) in Home Assistant's storage. Of the product lists only the last one read for today is
+  stored (to show it after a restart); it is replaced by the next day's.
 - Right after setup, the previous **31 days** are fetched once in the background (one
   request every 1.5 seconds) so averages, week and month sums have data immediately.
 - History is kept for **400 days**.
@@ -297,14 +308,6 @@ calculated in that time zone. The week starts on Monday. Yesterday is read once 
   binary sensor turns on and the log shows the reason; please open an issue then.
 - The diary and the settings page are requested in English because the parser relies on English
   labels (for example "thereof Sugar", "Required calories per day"). Your FDDB account language is not changed.
-- **HACS shows a placeholder instead of the FDDB icon** in its own repository list. The icon is
-  fine inside Home Assistant (Settings > Devices & services, the device page), where it is
-  served from `custom_components/fddb/brand/` (Home Assistant 2026.3 and newer). HACS 2.0.5
-  still loads its list icons only from the public `brands.home-assistant.io` CDN, and the
-  `home-assistant/brands` repository no longer accepts images for custom integrations, so
-  there is nothing this integration can do about it. It is a known HACS limitation
-  ([hacs/integration#5171](https://github.com/hacs/integration/issues/5171)) and it does not
-  affect HACS downloads or updates. The icon will appear once HACS reads the brand folder.
 - Please do not poll aggressively. The default of 30 minutes is plenty; the minimum is 10.
 - Values are whatever FDDB shows. Days you edit later are re-read only when they are
   today, yesterday (nightly) or fetched with `fddb.get_diary`.

@@ -20,7 +20,6 @@ def _client():
 
     client.login = login
     client._get_html = get_html  # noqa: SLF001
-    client._get_diary_html = get_html  # noqa: SLF001
     return client
 
 

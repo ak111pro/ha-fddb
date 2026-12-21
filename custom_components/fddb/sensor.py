@@ -33,10 +33,6 @@ from .parser import MEALS, OTHER_MEAL
 from .periods import day_start, month_start, week_start
 
 
-def _macro_share(data: FddbData, macro: str) -> float:
-    return data.today.macro_share(macro)
-
-
 @dataclass(frozen=True, kw_only=True)
 class FddbSensorDescription(SensorEntityDescription):
     """Describes an FDDB sensor."""
@@ -263,7 +259,7 @@ SENSORS: tuple[FddbSensorDescription, ...] = (
             native_unit_of_measurement=PERCENTAGE,
             state_class=SensorStateClass.MEASUREMENT,
             suggested_display_precision=0,
-            value_fn=lambda data, _c, macro=macro: _macro_share(data, macro),
+            value_fn=lambda data, _c, macro=macro: data.today.macro_share(macro),
         )
         for macro in ("protein", "carbs", "fat")
     ),

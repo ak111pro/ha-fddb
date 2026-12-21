@@ -51,5 +51,3 @@ ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_DATE = "date"
 SERVICE_REFRESH = "refresh"
 SERVICE_GET_DIARY = "get_diary"
-
-UPDATE_INTERVAL_DEFAULT = timedelta(minutes=DEFAULT_UPDATE_INTERVAL)
