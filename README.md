@@ -133,7 +133,7 @@ FDDB is in the default list of the Marketplace (formerly HACS):
 1. Search for **FDDB** in the Marketplace.
 2. Download it and restart Home Assistant.
 
-If HACS does not find it (for example an older HACS that has not refreshed its list yet), add it
+If it does not show up, add it
 as a custom repository instead: open the three-dot menu, choose **Custom repositories**, add
 `https://github.com/ak111pro/ha-fddb` with category **Integration**, then search for **FDDB**.
 
