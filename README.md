@@ -124,13 +124,13 @@ Daily values (calories, macros, number of products) use state class `total` with
 
 ## Installation
 
-### Marketplace (HACS before Home Assistant 2026.11)
+### Marketplace
 
-FDDB is in the HACS default list:
+FDDB is in the default list of the Marketplace (formerly HACS):
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ak111pro&repository=ha-fddb&category=integration)
 
-1. In HACS search for **FDDB**.
+1. Search for **FDDB** in the Marketplace.
 2. Download it and restart Home Assistant.
 
 If HACS does not find it (for example an older HACS that has not refreshed its list yet), add it
@@ -142,7 +142,7 @@ as a custom repository instead: open the three-dot menu, choose **Custom reposit
 Copy the folder `custom_components/fddb` of this repository into the
 `custom_components` folder of your Home Assistant configuration and restart Home Assistant.
 
-Requires Home Assistant 2025.8.0 or newer.
+Requires Home Assistant 2026.12.0 or newer.
 
 ## Configuration
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Requires Home Assistant 2026.12.0 or newer. On an older version, stay on the current release.
+
 ### Fixed
 
 - A page that is not a diary page (for example a maintenance page or an empty answer) is no
