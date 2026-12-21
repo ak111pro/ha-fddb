@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A page that is not a diary page (for example a maintenance page or an empty answer) is no
+  longer stored as a day with 0 kcal. The same goes for a diary page that states a number of
+  food items but whose table cannot be found. Both now count as a failed update: the sensors
+  keep their last values and *Problem* turns on. A day without entries still shows 0.
+- A server error of fddb.info (HTTP 5xx) while logging in is now treated as a connection
+  problem. Before, Home Assistant asked for the password again and stopped updating until you
+  signed in.
+
 ## 0.3.0 – 2026-12-01
 
 ### Changed

@@ -95,6 +95,57 @@ def test_empty_day_without_table(load_fixture):
     assert not diary.has_entries
 
 
+def _empty_day_with(load_fixture, content: str) -> str:
+    html = load_fixture("diary_empty.html")
+    assert "<p>No entries for this day.</p>" in html
+    return html.replace("<p>No entries for this day.</p>", content)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        # old layout: no headline, a table without any data row
+        '<table class="myday-table-std"><tr><th>Energy</th></tr></table>',
+        # redesigned page
+        "<div><b>0 kJ</b> (0 kcal) from <b>0 food items</b></div>",
+    ],
+)
+def test_empty_day_variants_stay_zero(load_fixture, content):
+    assert parse_diary(_empty_day_with(load_fixture, content), DAY) == DiaryDay(day=DAY)
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "",
+        "<html><body><p>Maintenance</p></body></html>",
+        '<table class="myday-table-std"><tr><th>Energy</th></tr></table>',
+    ],
+)
+def test_page_that_is_no_diary_page_is_a_parse_error(html):
+    with pytest.raises(FddbParseError, match="Not a diary page"):
+        parse_diary(html, DAY)
+
+
+def test_entries_without_a_readable_table_are_a_parse_error(load_fixture):
+    html = load_fixture("diary_day_en.html")
+    assert "myday-table-std" in html
+    with pytest.raises(FddbParseError, match="Diary table not found"):
+        parse_diary(html.replace("myday-table-std", "renamed"), DAY)
+
+
+def test_one_entry_without_a_table_is_a_parse_error(load_fixture):
+    content = "<div><b>419 kJ</b> (100 kcal) from <b>1 food item</b></div>"
+    with pytest.raises(FddbParseError, match="Diary table not found"):
+        parse_diary(_empty_day_with(load_fixture, content), DAY)
+
+
+def test_page_with_entries_needs_no_logout_link(normal_html, normal):
+    html = normal_html.replace("action=logout", "").replace("Logout", "Sign off")
+    assert html != normal_html
+    assert parse_diary(html, DAY) == normal
+
+
 @pytest.mark.parametrize("fixture", ["diary_logged_out.html", "diary_logged_out_de.html"])
 def test_logged_out_page_raises_auth_error(load_fixture, fixture):
     with pytest.raises(FddbAuthError):
@@ -571,7 +622,8 @@ def test_page_without_balance_block_gives_none(normal, load_fixture):
 def test_balance_on_a_day_without_a_product_table(meals_html):
     start = meals_html.index('<table class="myday-table-std"')
     end = meals_html.index("</table>", start) + len("</table>")
-    diary = parse_diary(meals_html[:start] + meals_html[end:], DAY)
+    html = (meals_html[:start] + meals_html[end:]).replace("5 food items", "0 food items")
+    diary = parse_diary(html, DAY)
     assert diary.balance == 140.0
     assert diary.products == []
 
